@@ -5,12 +5,12 @@ import { encodeQr } from './qr';
 import { buildEpcPayload, paymentReference } from './epc';
 
 function referenceMatrix(text: string): { size: number; modules: boolean[][] } {
-  const qr = QRCode.create([{ data: text, mode: 'Byte' }], {
+  const qr = QRCode.create([{ data: new TextEncoder().encode(text), mode: 'byte' }], {
     errorCorrectionLevel: 'M',
     maskPattern: 0,
   } as never);
   const size: number = qr.modules.size;
-  const data: Uint8Array = qr.modules.data;
+  const data = qr.modules.data as unknown as Uint8ClampedArray;
   const modules: boolean[][] = [];
   for (let r = 0; r < size; r++) {
     const row: boolean[] = [];
@@ -23,7 +23,7 @@ function referenceMatrix(text: string): { size: number; modules: boolean[][] } {
 function decode(modules: boolean[][], size: number): string {
   const quiet = 4;
   const total = size + quiet * 2;
-  const pixels = new Uint8Array(total * total).fill(255);
+  const pixels = new Uint8ClampedArray(total * total).fill(255);
   for (let r = 0; r < size; r++)
     for (let c = 0; c < size; c++)
       pixels[(r + quiet) * total + (c + quiet)] = modules[r][c] ? 0 : 255;
